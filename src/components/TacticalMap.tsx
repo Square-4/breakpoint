@@ -49,7 +49,6 @@ export function TacticalMap({
     [zoneClusters],
   );
 
-  // When combining multiple schematics onto one reference layout, project pins into the matching zone box.
   function projectPin(rawX: number, rawY: number, zoneId: string, roundMapId: string, seedStr: string) {
     if (mapId !== 'ALL' || roundMapId === schematic.id) {
       return { x: rawX, y: rawY };
@@ -65,7 +64,7 @@ export function TacticalMap({
     const v = (((h >>> 10) ^ (h >>> 4)) % 1000) / 1000;
     return {
       x: Math.round((z.x + 2 + u * Math.max(2, z.w - 4)) * 10) / 10,
-      y: Math.round((z.y + 4.8 + v * Math.max(2, z.h - 9.4)) * 10) / 10,
+      y: Math.round((z.y + 4.8 + v * Math.max(2, z.h - 9.2)) * 10) / 10,
     };
   }
 
@@ -126,40 +125,40 @@ export function TacticalMap({
   }, [visibleRounds, showWeapons, mapId, schematic]);
 
   return (
-    <div className="map-shell">
-      <div className="map-header">
-        <div>
-          <strong>{mapId === 'ALL' ? `${schematic.name} (combined geometry)` : schematic.name}</strong>
-          <span className="muted map-sub">{schematic.tagline}</span>
-        </div>
-        {selectedZoneId && (
-          <button type="button" className="btn btn-sm" onClick={() => onSelectZone(null)}>
-            Clear zone
+    <figure className="map-wrap">
+      <div className="map-top">
+        <span className="map-name">
+          {mapId === 'ALL' ? `${schematic.name} layout (all maps pooled)` : schematic.name}
+        </span>
+        {selectedZoneId ? (
+          <button type="button" className="text-btn" onClick={() => onSelectZone(null)}>
+            clear zone
           </button>
+        ) : (
+          <span className="quiet-note">click a box to filter</span>
         )}
       </div>
 
-      <div className="map-stage" onMouseLeave={() => setHover(null)}>
+      <div className="map-frame" onMouseLeave={() => setHover(null)}>
         <svg viewBox="0 0 100 96" className="map-svg" role="img" aria-label={schematic.name}>
           <defs>
-            <pattern id="bp-wall-hatch" width="3" height="3" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
-              <line x1="0" y1="0" x2="0" y2="3" stroke="#cbd5e1" strokeWidth="0.7" />
-            </pattern>
-            <pattern id="bp-grid" width="10" height="10" patternUnits="userSpaceOnUse">
-              <path d="M 10 0 L 0 0 0 10" fill="none" stroke="#eef1f5" strokeWidth="0.3" />
+            <pattern id="bp-hatch" width="2.6" height="2.6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="2.6" stroke="#b9b2a4" strokeWidth="0.55" />
             </pattern>
           </defs>
 
-          <rect x="0" y="0" width="100" height="96" fill="#fcfcfd" />
-          <rect x="0" y="0" width="100" height="96" fill="url(#bp-grid)" />
+          <rect x="0" y="0" width="100" height="96" fill="#f3f1eb" />
+          {/* subtle crosshair guides like graph paper */}
+          <line x1="50" y1="0" x2="50" y2="96" stroke="#e4dfd4" strokeWidth="0.3" />
+          <line x1="0" y1="48" x2="100" y2="48" stroke="#e4dfd4" strokeWidth="0.3" />
 
-          {/* Connecting lane guide lines */}
-          <line x1="17" y1="38" x2="17" y2="46" stroke="#d9dde3" strokeWidth="0.6" strokeDasharray="1.5 1.5" />
-          <line x1="83" y1="38" x2="83" y2="46" stroke="#d9dde3" strokeWidth="0.6" strokeDasharray="1.5 1.5" />
-          <line x1="26" y1="28" x2="42" y2="44" stroke="#e2e6ec" strokeWidth="0.5" strokeDasharray="1.5 1.5" />
-          <line x1="74" y1="28" x2="58" y2="44" stroke="#e2e6ec" strokeWidth="0.5" strokeDasharray="1.5 1.5" />
+          {/* hallway connectors */}
+          <line x1="16" y1="38" x2="16" y2="48" stroke="#c8c1b4" strokeWidth="0.8" />
+          <line x1="84" y1="38" x2="84" y2="48" stroke="#c8c1b4" strokeWidth="0.8" />
+          <line x1="25" y1="28" x2="42" y2="44" stroke="#cfc9bc" strokeWidth="0.45" />
+          <line x1="75" y1="28" x2="58" y2="44" stroke="#cfc9bc" strokeWidth="0.45" />
 
-          {/* Architectural cover blocks */}
+          {/* solid cover blocks */}
           {schematic.walls.map((w, idx) => (
             <rect
               key={`wall-${idx}`}
@@ -167,25 +166,23 @@ export function TacticalMap({
               y={w.y}
               width={w.w}
               height={w.h}
-              rx="1"
-              fill="url(#bp-wall-hatch)"
-              stroke="#b8c0cc"
+              fill="url(#bp-hatch)"
+              stroke="#8c8577"
               strokeWidth="0.45"
             />
           ))}
 
-          {/* Clickable tactical zones */}
+          {/* zones */}
           {schematic.zones.map((z) => {
             const cluster = clusterByZone.get(z.id);
             const isSelected = selectedZoneId === z.id;
-            const intensity = cluster ? cluster.utilityCount / maxUtilCount : 0;
-            const baseFill =
+            const share = cluster ? cluster.utilityCount / maxUtilCount : 0;
+            const fill =
               z.kind === 'SITE'
-                ? '#f1f5f9'
+                ? '#ebe7de'
                 : z.kind === 'SPAWN'
-                  ? '#f8fafc'
-                  : '#f4f6f9';
-            const heatOpacity = cluster ? Math.min(0.28, 0.05 + intensity * 0.22) : 0;
+                  ? '#f7f5f0'
+                  : '#efece4';
 
             return (
               <g
@@ -198,8 +195,8 @@ export function TacticalMap({
                     y: z.y,
                     title: `${z.label}${cluster ? ` (${cluster.confidence.label})` : ''}`,
                     detail: cluster
-                      ? `${cluster.utilityCount} casts across ${cluster.roundHits} rounds, ${cluster.winRatePct}% win rate, avg ${cluster.avgCastTimeSec}s`
-                      : 'Click to filter rounds touching this zone',
+                      ? `${cluster.utilityCount} casts, ${cluster.roundHits} rds, ${cluster.winRatePct}% win, ~${cluster.avgCastTimeSec}s`
+                      : 'no casts recorded here',
                   })
                 }
               >
@@ -208,20 +205,18 @@ export function TacticalMap({
                   y={z.y}
                   width={z.w}
                   height={z.h}
-                  rx="1.2"
-                  fill={baseFill}
-                  stroke={isSelected ? '#1d4ed8' : z.kind === 'SITE' ? '#64748b' : '#b8c0cc'}
-                  strokeWidth={isSelected ? 1.1 : z.kind === 'SITE' ? 0.65 : 0.45}
+                  fill={fill}
+                  stroke={isSelected ? '#2c4c3b' : z.kind === 'SITE' ? '#3d3932' : '#968f82'}
+                  strokeWidth={isSelected ? 1.15 : z.kind === 'SITE' ? 0.65 : 0.42}
                 />
-                {heatOpacity > 0 && (
+                {cluster && (
                   <rect
-                    x={z.x + 0.4}
-                    y={z.y + 0.4}
-                    width={z.w - 0.8}
-                    height={z.h - 0.8}
-                    rx="0.9"
-                    fill={isSelected ? '#1d4ed8' : '#0f766e'}
-                    fillOpacity={heatOpacity}
+                    x={z.x + 0.3}
+                    y={z.y + 0.3}
+                    width={z.w - 0.6}
+                    height={z.h - 0.6}
+                    fill="#2c4c3b"
+                    fillOpacity={Math.min(0.18, 0.03 + share * 0.14)}
                     pointerEvents="none"
                   />
                 )}
@@ -229,125 +224,101 @@ export function TacticalMap({
             );
           })}
 
-          {/* Utility cast locations */}
+          {/* utility pins */}
           {utilPins.map((pin) => (
             <circle
               key={pin.id}
               cx={pin.x}
               cy={pin.y}
-              r={pin.placeable ? 1.15 : 0.9}
-              fill={pin.placeable ? '#0f766e' : '#64748b'}
-              fillOpacity={pin.placeable ? 0.85 : 0.55}
-              stroke="#ffffff"
-              strokeWidth="0.28"
+              r={pin.placeable ? 1.05 : 0.85}
+              fill={pin.placeable ? '#2c4c3b' : '#f3f1eb'}
+              fillOpacity={pin.placeable ? 0.88 : 0.92}
+              stroke={pin.placeable ? '#f3f1eb' : '#575249'}
+              strokeWidth={pin.placeable ? 0.25 : 0.45}
               onMouseEnter={() =>
                 setHover({
                   x: pin.x,
                   y: pin.y,
-                  title: `${pin.kind} · ${pin.player}`,
-                  detail: `Cast at ${pin.timeSec}s in ${pin.zoneId.replace('_', ' ')} (${pin.won ? 'Round win' : 'Round loss'})`,
+                  title: `${pin.kind.toLowerCase()} · ${pin.player}`,
+                  detail: `${pin.timeSec}s · ${pin.zoneId.replace('_', ' ').toLowerCase()} · ${pin.won ? 'won' : 'lost'}`,
                 })
               }
             />
           ))}
 
-          {/* Operator (diamond) & Odin (square) position markers */}
+          {/* Op (diamond) and Odin (square) markers */}
           {weaponPins.map((pin) =>
             pin.weapon === 'OPERATOR' ? (
               <polygon
                 key={pin.id}
-                points={`${pin.x},${pin.y - 2.0} ${pin.x + 2.0},${pin.y} ${pin.x},${pin.y + 2.0} ${pin.x - 2.0},${pin.y}`}
-                fill="#b91c1c"
-                fillOpacity="0.92"
-                stroke="#ffffff"
+                points={`${pin.x},${pin.y - 1.85} ${pin.x + 1.85},${pin.y} ${pin.x},${pin.y + 1.85} ${pin.x - 1.85},${pin.y}`}
+                fill="#a63a2b"
+                stroke="#faf9f6"
                 strokeWidth="0.35"
                 onMouseEnter={() =>
                   setHover({
                     x: pin.x,
                     y: pin.y,
-                    title: `OPERATOR · ${pin.holder}`,
-                    detail: `${pin.side} hold at ${pin.zoneId.replace('_', ' ')}, contact ${pin.firstContactSec}s (${pin.won ? 'Win' : 'Loss'})`,
+                    title: `Op · ${pin.holder}`,
+                    detail: `${pin.side} ${pin.zoneId.replace('_', ' ').toLowerCase()} · ${pin.firstContactSec}s · ${pin.won ? 'won' : 'lost'}`,
                   })
                 }
               />
             ) : (
               <rect
                 key={pin.id}
-                x={pin.x - 1.55}
-                y={pin.y - 1.55}
-                width="3.1"
-                height="3.1"
-                rx="0.35"
-                fill="#92400e"
-                fillOpacity="0.92"
-                stroke="#ffffff"
+                x={pin.x - 1.4}
+                y={pin.y - 1.4}
+                width="2.8"
+                height="2.8"
+                fill="#8a5a14"
+                stroke="#faf9f6"
                 strokeWidth="0.35"
                 onMouseEnter={() =>
                   setHover({
                     x: pin.x,
                     y: pin.y,
-                    title: `ODIN · ${pin.holder}`,
-                    detail: `${pin.side} spam angle at ${pin.zoneId.replace('_', ' ')}, contact ${pin.firstContactSec}s (${pin.won ? 'Win' : 'Loss'})`,
+                    title: `Odin · ${pin.holder}`,
+                    detail: `${pin.side} ${pin.zoneId.replace('_', ' ').toLowerCase()} · ${pin.firstContactSec}s · ${pin.won ? 'won' : 'lost'}`,
                   })
                 }
               />
             ),
           )}
 
-          {/* Zone label pills rendered on top so pins never obscure readable text */}
+          {/* plain text labels above pins with clean halo instead of floating pills */}
           {schematic.zones.map((z) => {
             const cluster = clusterByZone.get(z.id);
             const isSelected = selectedZoneId === z.id;
-            const labelW = Math.min(z.w - 1, Math.max(8, z.label.length * 1.48 + 2.2));
-            const statText = cluster ? `${cluster.roundHits}r · ${cluster.winRatePct}%` : '';
-            const statW = Math.min(z.w - 1, Math.max(9, statText.length * 1.25 + 2.2));
             return (
               <g key={`lbl-${z.id}`} pointerEvents="none">
-                <rect
-                  x={z.x + (z.w - labelW) / 2}
-                  y={z.y + 0.8}
-                  width={labelW}
-                  height={3.6}
-                  rx="0.7"
-                  fill="#ffffff"
-                  fillOpacity="0.92"
-                  stroke={isSelected ? '#1d4ed8' : '#cbd5e1'}
-                  strokeWidth="0.22"
-                />
                 <text
                   x={z.x + z.w / 2}
-                  y={z.y + 3.45}
+                  y={z.y + 3.4}
                   textAnchor="middle"
-                  fontSize="2.35"
+                  fontSize="2.5"
                   fontWeight={isSelected ? '700' : '600'}
-                  fill={isSelected ? '#1d4ed8' : '#1e293b'}
+                  fill={isSelected ? '#2c4c3b' : '#26231e'}
+                  stroke="#f3f1eb"
+                  strokeWidth="0.9"
+                  paintOrder="stroke"
                 >
                   {z.label}
                 </text>
                 {cluster && (
-                  <>
-                    <rect
-                      x={z.x + (z.w - statW) / 2}
-                      y={z.y + z.h - 4.1}
-                      width={statW}
-                      height={3.2}
-                      rx="0.6"
-                      fill="#ffffff"
-                      fillOpacity="0.92"
-                      stroke="#cbd5e1"
-                      strokeWidth="0.2"
-                    />
-                    <text
-                      x={z.x + z.w / 2}
-                      y={z.y + z.h - 1.75}
-                      textAnchor="middle"
-                      fontSize="1.95"
-                      fill="#334155"
-                      fontFamily="ui-monospace, SFMono-Regular, Consolas, monospace"
-                    >
-                      {statText}
-                    </text>
-                  </>
+                  <text
+                    x={z.x + z.w / 2}
+                    y={z.y + z.h - 1.5}
+                    textAnchor="middle"
+                    fontSize="2.1"
+                    fill="#26231e"
+                    fontFamily="ui-monospace, SFMono-Regular, Consolas, monospace"
+                    stroke="#f3f1eb"
+                    strokeWidth="1.2"
+                    paintOrder="stroke"
+                  >
+                    {cluster.roundHits}r {cluster.winRatePct}%
+                  </text>
                 )}
               </g>
             );
@@ -356,45 +327,40 @@ export function TacticalMap({
 
         {hover && (
           <div
-            className="map-tooltip"
+            className="map-tip"
             style={{
-              left: `${Math.min(72, Math.max(4, hover.x))}%`,
-              top: `${Math.max(4, Math.min(82, hover.y))}%`,
+              left: `${Math.min(70, Math.max(3, hover.x))}%`,
+              top: `${Math.max(3, Math.min(82, hover.y))}%`,
             }}
           >
-            <div className="map-tooltip-title">{hover.title}</div>
-            <div className="map-tooltip-detail">{hover.detail}</div>
+            <strong>{hover.title}</strong>
+            <div>{hover.detail}</div>
           </div>
         )}
       </div>
 
-      <div className="map-legend">
+      <figcaption className="map-legend">
         {showWeapons && (
           <>
-            <span className="legend-item">
-              <span className="legend-shape legend-diamond" />
-              Operator ({weaponPins.filter((p) => p.weapon === 'OPERATOR').length})
+            <span>
+              <i className="mk mk-op" /> Op ({weaponPins.filter((p) => p.weapon === 'OPERATOR').length})
             </span>
-            <span className="legend-item">
-              <span className="legend-shape legend-square" />
-              Odin ({weaponPins.filter((p) => p.weapon === 'ODIN').length})
+            <span>
+              <i className="mk mk-odin" /> Odin ({weaponPins.filter((p) => p.weapon === 'ODIN').length})
             </span>
           </>
         )}
         {showUtility && (
           <>
-            <span className="legend-item">
-              <span className="legend-shape legend-teal" />
-              Placeable utility ({utilPins.filter((p) => p.placeable).length})
+            <span>
+              <i className="mk mk-trap" /> traps/walls ({utilPins.filter((p) => p.placeable).length})
             </span>
-            <span className="legend-item">
-              <span className="legend-shape legend-slate" />
-              Smoke / recon / flash ({utilPins.filter((p) => !p.placeable).length})
+            <span>
+              <i className="mk mk-util" /> smoke/recon/flash ({utilPins.filter((p) => !p.placeable).length})
             </span>
           </>
         )}
-        <span className="muted legend-hint">Click any zone to filter</span>
-      </div>
-    </div>
+      </figcaption>
+    </figure>
   );
 }

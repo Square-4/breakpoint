@@ -26,7 +26,7 @@ describe('filterRounds & analyzeRounds', () => {
 
   it('profiles Operator and placeable utility habits on a team slice', () => {
     const filtered = filterRounds(demo, {
-      team: 'Apex Kinetic (Demo)',
+      team: 'Northside Five',
       mapId: 'harborline',
       side: 'DEF',
       econ: 'ALL',
@@ -44,7 +44,7 @@ describe('filterRounds & analyzeRounds', () => {
 
   it('surfaces low-sample warnings when filtered below 8 rounds', () => {
     const filtered = filterRounds(demo, {
-      team: 'Apex Kinetic (Demo)',
+      team: 'Northside Five',
       mapId: 'harborline',
       side: 'DEF',
       econ: 'FULL',

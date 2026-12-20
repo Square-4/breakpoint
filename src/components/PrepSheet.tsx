@@ -1,4 +1,3 @@
-import { Printer } from 'lucide-react';
 import { MAP_BY_ID } from '../data/maps';
 import type { AnalysisSummary, FilterState } from '../types';
 
@@ -10,121 +9,95 @@ interface PrepSheetProps {
 
 export function PrepSheet({ summary, filter, dataSourceLabel }: PrepSheetProps) {
   const mapName =
-    filter.mapId === 'ALL' ? 'All schematics (combined)' : (MAP_BY_ID[filter.mapId]?.name ?? filter.mapId);
+    filter.mapId === 'ALL' ? 'all maps' : (MAP_BY_ID[filter.mapId]?.name ?? filter.mapId);
   const topCalls = summary.tendencies.slice(0, 3);
   const dateStr = new Date().toLocaleDateString('en-US', {
-    year: 'numeric',
     month: 'short',
     day: 'numeric',
+    year: 'numeric',
   });
 
   return (
-    <div className="prep-wrap">
-      <div className="prep-toolbar no-print">
-        <div>
-          <strong>Match-Day Prep Card</strong>
-          <span className="muted"> One-page printable briefing generated strictly from the active filter slice.</span>
-        </div>
-        <button type="button" className="btn btn-primary" onClick={() => window.print()}>
-          <Printer size={15} />
-          <span>Print / Save PDF</span>
+    <div className="sheet-wrap">
+      <div className="sheet-actions no-print">
+        <span className="quiet-note">Formatted to fit one printed page or PDF.</span>
+        <button type="button" className="btn btn-dark" onClick={() => window.print()}>
+          Print sheet
         </button>
       </div>
 
-      <article className="prep-sheet">
-        <header className="prep-sheet-head">
+      <article className="sheet">
+        <header className="sheet-head">
           <div>
-            <div className="prep-kicker">BREAKPOINT SCOUTING BRIEF · {dataSourceLabel.toUpperCase()}</div>
-            <h2 className="prep-title">{filter.team}</h2>
-            <p className="muted prep-meta">
-              Map: {mapName} | Side: {filter.side} | Econ: {filter.econ} | Weapon: {filter.weapon} | Generated {dateStr}
+            <h2>{filter.team}</h2>
+            <p className="sheet-sub">
+              {mapName} · {filter.side.toLowerCase()} · {filter.econ === 'ALL' ? 'all buys' : `${filter.econ.toLowerCase()} buy`} · {dataSourceLabel} · {dateStr}
             </p>
           </div>
-          <div className="prep-sample-box">
-            <div className="prep-sample-num">{summary.totalRounds}</div>
-            <div className="prep-sample-lbl">Rounds sampled</div>
-            <span className={`conf-badge conf-${summary.confidence.level.toLowerCase()}`}>
-              {summary.confidence.label}
-            </span>
+          <div className="sheet-n mono">
+            {summary.totalRounds} rds
+            <div className={`sample-txt sample-${summary.confidence.level.toLowerCase()}`}>
+              {summary.confidence.level === 'LOW' ? 'thin sample' : summary.confidence.level === 'MODERATE' ? 'decent sample' : 'solid sample'}
+            </div>
           </div>
         </header>
 
-        <section className="prep-kpi-row">
-          <div>
-            <span className="prep-stat-lbl">Round win rate</span>
-            <strong className="prep-stat-val">{summary.winRatePct}%</strong>
-          </div>
-          <div>
-            <span className="prep-stat-lbl">Avg first contact</span>
-            <strong className="prep-stat-val">{summary.avgFirstContactSec}s</strong>
-          </div>
-          <div>
-            <span className="prep-stat-lbl">First death rate</span>
-            <strong className="prep-stat-val">{summary.firstDeathRatePct}%</strong>
-          </div>
-          <div>
-            <span className="prep-stat-lbl">Operator / Odin rounds</span>
-            <strong className="prep-stat-val">
-              {summary.operatorRounds} / {summary.odinRounds}
-            </strong>
-          </div>
-        </section>
+        <div className="stat-line" style={{ marginTop: 10 }}>
+          <span><strong>{summary.winRatePct}%</strong> win ({summary.wins}-{summary.totalRounds - summary.wins})</span>
+          <span><strong>{summary.avgFirstContactSec}s</strong> avg contact</span>
+          <span><strong>{summary.firstDeathRatePct}%</strong> first death</span>
+          <span><strong>{summary.operatorRounds}</strong> Op / <strong>{summary.odinRounds}</strong> Odin</span>
+        </div>
 
-        <section className="prep-section">
-          <h3>Top 3 Counter-Calls</h3>
+        <section className="sheet-block">
+          <h3>Things to call against them</h3>
           {topCalls.length === 0 ? (
-            <p className="muted">Not enough rounds in this slice to generate counter-calls.</p>
+            <p className="quiet-note">Nothing here yet. Widen your filters.</p>
           ) : (
-            <ol className="prep-calls">
+            <ol className="sheet-list">
               {topCalls.map((t) => (
-                <li key={t.id} className="prep-call-item">
-                  <div className="prep-call-head">
+                <li key={t.id}>
+                  <div className="note-head">
                     <strong>{t.title}</strong>
-                    <span className={`conf-badge conf-${t.confidence.level.toLowerCase()}`}>
+                    <span className={`mono sample-txt sample-${t.confidence.level.toLowerCase()}`}>
                       {t.confidence.label}
                     </span>
                   </div>
-                  <div className="prep-call-action">
-                    <strong>Call:</strong> {t.counterCall}
-                  </div>
-                  <div className="prep-call-meta">
-                    Win rate in pattern: {t.winRatePct}% (baseline {t.baselineWinPct}%, delta {t.winDeltaPct >= 0 ? '+' : ''}
-                    {t.winDeltaPct} pts). Caveat: {t.caveat}
-                  </div>
+                  <p className="note-call">{t.counterCall}</p>
+                  <p className="note-meta">
+                    {t.winRatePct}% win vs {t.baselineWinPct}% overall ({t.winDeltaPct >= 0 ? '+' : ''}
+                    {t.winDeltaPct}). {t.caveat}
+                  </p>
                 </li>
               ))}
             </ol>
           )}
         </section>
 
-        <section className="prep-two-col">
+        <section className="sheet-cols">
           <div>
-            <h3>Operator &amp; Odin Watchlist</h3>
+            <h3>Op / Odin</h3>
             {summary.weaponProfiles.length === 0 ? (
-              <p className="muted">No Operator or Odin rounds recorded in current filter.</p>
+              <p className="quiet-note">None in this slice.</p>
             ) : (
-              <table className="data-table compact">
+              <table className="tbl compact">
                 <thead>
                   <tr>
-                    <th>Weapon</th>
-                    <th>Holder</th>
-                    <th>Top Zone</th>
-                    <th>Win %</th>
-                    <th>Sample</th>
+                    <th>Gun</th>
+                    <th>Player</th>
+                    <th>Zone</th>
+                    <th>Win%</th>
+                    <th>n</th>
                   </tr>
                 </thead>
                 <tbody>
                   {summary.weaponProfiles.map((wp) => (
                     <tr key={wp.weapon}>
-                      <td>{wp.weapon}</td>
-                      <td>{wp.topHolders[0]?.player ?? 'n/a'}</td>
-                      <td>{wp.topZones[0]?.label ?? 'n/a'}</td>
+                      <td>{wp.weapon === 'OPERATOR' ? 'Op' : 'Odin'}</td>
+                      <td>{wp.topHolders[0]?.player ?? '-'}</td>
+                      <td>{wp.topZones[0]?.label ?? '-'}</td>
                       <td className="mono">{wp.winRatePct}%</td>
-                      <td>
-                        <span className={`conf-badge conf-${wp.confidence.level.toLowerCase()}`}>
-                          n={wp.roundsBought}
-                        </span>
-                      </td>
+                      <td className="mono">{wp.roundsBought}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -133,21 +106,21 @@ export function PrepSheet({ summary, filter, dataSourceLabel }: PrepSheetProps) 
           </div>
 
           <div>
-            <h3>Economy Snapshot</h3>
-            <table className="data-table compact">
+            <h3>Buys</h3>
+            <table className="tbl compact">
               <thead>
                 <tr>
-                  <th>Tier</th>
-                  <th>Rounds</th>
-                  <th>Win %</th>
-                  <th>Avg Credits</th>
-                  <th>Op/Odin</th>
+                  <th>Buy</th>
+                  <th>Rds</th>
+                  <th>Win%</th>
+                  <th>Avg $</th>
+                  <th>Op/Od</th>
                 </tr>
               </thead>
               <tbody>
                 {summary.econRows.map((row) => (
                   <tr key={row.tier}>
-                    <td>{row.tier}</td>
+                    <td>{row.tier.toLowerCase()}</td>
                     <td className="mono">{row.rounds}</td>
                     <td className="mono">{row.winRatePct}%</td>
                     <td className="mono">{row.avgCredits.toLocaleString()}</td>
@@ -161,11 +134,8 @@ export function PrepSheet({ summary, filter, dataSourceLabel }: PrepSheetProps) 
           </div>
         </section>
 
-        <footer className="prep-footer">
-          <span>
-            Note: Confidence tags warn when n &lt; 8 (LOW) or n = 8..14 (MOD). Confirm live HUD economy and team defaults before committing timeouts.
-          </span>
-          <span>BreakPoint · Local browser analytics</span>
+        <footer className="sheet-foot">
+          Check live HUD creds before locking calls. Anything under 8 rounds is flagged as thin.
         </footer>
       </article>
     </div>

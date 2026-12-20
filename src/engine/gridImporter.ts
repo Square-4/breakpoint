@@ -33,10 +33,9 @@ function mapCoordToZone(x: number, y: number): string {
 }
 
 /**
- * Parses either:
- * 1) A BreakPoint JSON array of RoundRecord objects, OR
- * 2) GRID Series Events JSONL (`player-used-ability`, `player-killed-player`, `round-ended`)
- * Strictly in browser memory — raw GRID files never leave the user's machine.
+ * Parses either a BreakPoint JSON array or GRID Series Events JSONL
+ * (`player-used-ability`, `player-killed-player`, `round-ended`).
+ * Everything stays in browser memory, nothing gets uploaded.
  */
 export function parseTelemetryText(rawText: string, defaultMapId = 'harborline'): ImportReport {
   const trimmed = rawText.trim();

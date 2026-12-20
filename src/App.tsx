@@ -1,13 +1,4 @@
 import { useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  Crosshair,
-  FileText,
-  Layers,
-  MapPin,
-  RotateCcw,
-  Upload,
-} from 'lucide-react';
 import { PrepSheet } from './components/PrepSheet';
 import { TacticalMap } from './components/TacticalMap';
 import { generateDemoRounds } from './data/demoRounds';
@@ -28,11 +19,11 @@ function readInitialTab(): TabId {
 const DEMO_ROUNDS = generateDemoRounds();
 
 const SAMPLE_GRID_SNIPPET = [
-  '{"seriesId":"DEMO-GRID-01","timestamp":"2026-12-01T18:01:02Z","type":"player-used-ability","state":{"currentRound":1,"teams":[{"teamId":"t1","name":"SampleFive (Local)","side":"DEF","score":{"currentMoney":4000}},{"teamId":"t2","name":"Opponent","side":"ATK","score":{"currentMoney":4000}}]},"event":{"player":{"name":"anchor1"},"ability":{"name":"Trapwire"},"castLocation":{"x":78,"y":28},"roundTimeSec":1.4}}',
-  '{"seriesId":"DEMO-GRID-01","timestamp":"2026-12-01T18:01:18Z","type":"round-ended","state":{"currentRound":1,"teams":[{"teamId":"t1","name":"SampleFive (Local)","side":"DEF","score":{"currentMoney":4000}},{"teamId":"t2","name":"Opponent","side":"ATK","score":{"currentMoney":4000}}]},"event":{"winnerTeamName":"SampleFive (Local)"}}',
-  '{"seriesId":"DEMO-GRID-01","timestamp":"2026-12-01T18:03:05Z","type":"player-used-ability","state":{"currentRound":4,"teams":[{"teamId":"t1","name":"SampleFive (Local)","side":"DEF","score":{"currentMoney":21500}},{"teamId":"t2","name":"Opponent","side":"ATK","score":{"currentMoney":19200}}]},"event":{"player":{"name":"anchor1"},"ability":{"name":"Alarmbot"},"castLocation":{"x":16,"y":24},"roundTimeSec":1.2}}',
-  '{"seriesId":"DEMO-GRID-01","timestamp":"2026-12-01T18:03:11Z","type":"player-killed-player","state":{"currentRound":4,"teams":[{"teamId":"t1","name":"SampleFive (Local)","side":"DEF","score":{"currentMoney":21500}},{"teamId":"t2","name":"Opponent","side":"ATK","score":{"currentMoney":19200}}]},"event":{"attacker":{"name":"awper1"},"weapon":{"name":"Operator"},"attackerLocation":{"x":18,"y":54}}}',
-  '{"seriesId":"DEMO-GRID-01","timestamp":"2026-12-01T18:03:19Z","type":"round-ended","state":{"currentRound":4,"teams":[{"teamId":"t1","name":"SampleFive (Local)","side":"DEF","score":{"currentMoney":21500}},{"teamId":"t2","name":"Opponent","side":"ATK","score":{"currentMoney":19200}}]},"event":{"winnerTeamName":"SampleFive (Local)"}}',
+  '{"seriesId":"LOCAL-01","timestamp":"2026-12-01T18:01:02Z","type":"player-used-ability","state":{"currentRound":1,"teams":[{"teamId":"t1","name":"Local Test Five","side":"DEF","score":{"currentMoney":4000}},{"teamId":"t2","name":"Opponent","side":"ATK","score":{"currentMoney":4000}}]},"event":{"player":{"name":"anchor1"},"ability":{"name":"Trapwire"},"castLocation":{"x":78,"y":28},"roundTimeSec":1.4}}',
+  '{"seriesId":"LOCAL-01","timestamp":"2026-12-01T18:01:18Z","type":"round-ended","state":{"currentRound":1,"teams":[{"teamId":"t1","name":"Local Test Five","side":"DEF","score":{"currentMoney":4000}},{"teamId":"t2","name":"Opponent","side":"ATK","score":{"currentMoney":4000}}]},"event":{"winnerTeamName":"Local Test Five"}}',
+  '{"seriesId":"LOCAL-01","timestamp":"2026-12-01T18:03:05Z","type":"player-used-ability","state":{"currentRound":4,"teams":[{"teamId":"t1","name":"Local Test Five","side":"DEF","score":{"currentMoney":21500}},{"teamId":"t2","name":"Opponent","side":"ATK","score":{"currentMoney":19200}}]},"event":{"player":{"name":"anchor1"},"ability":{"name":"Alarmbot"},"castLocation":{"x":16,"y":24},"roundTimeSec":1.2}}',
+  '{"seriesId":"LOCAL-01","timestamp":"2026-12-01T18:03:11Z","type":"player-killed-player","state":{"currentRound":4,"teams":[{"teamId":"t1","name":"Local Test Five","side":"DEF","score":{"currentMoney":21500}},{"teamId":"t2","name":"Opponent","side":"ATK","score":{"currentMoney":19200}}]},"event":{"attacker":{"name":"awper1"},"weapon":{"name":"Operator"},"attackerLocation":{"x":18,"y":54}}}',
+  '{"seriesId":"LOCAL-01","timestamp":"2026-12-01T18:03:19Z","type":"round-ended","state":{"currentRound":4,"teams":[{"teamId":"t1","name":"Local Test Five","side":"DEF","score":{"currentMoney":21500}},{"teamId":"t2","name":"Opponent","side":"ATK","score":{"currentMoney":19200}}]},"event":{"winnerTeamName":"Local Test Five"}}',
 ].join('\n');
 
 function uniqueTeams(rounds: RoundRecord[]): string[] {
@@ -45,6 +36,7 @@ export function App() {
     setActiveTabState(tab);
     window.history.replaceState(null, '', tab === 'overview' ? '#overview' : `#${tab}`);
   }
+
   const [dataset, setDataset] = useState<RoundRecord[]>(DEMO_ROUNDS);
   const [dataSource, setDataSource] = useState<'DEMO' | 'IMPORT'>('DEMO');
   const [importText, setImportText] = useState('');
@@ -66,13 +58,12 @@ export function App() {
   const filteredRounds = useMemo(() => filterRounds(dataset, filter), [dataset, filter]);
   const summary = useMemo(() => analyzeRounds(filteredRounds, filter.mapId), [filteredRounds, filter.mapId]);
 
-  const dataSourceLabel =
-    dataSource === 'DEMO' ? 'Synthetic Demo Telemetry' : 'Local GRID Import';
+  const dataSourceLabel = dataSource === 'DEMO' ? 'demo data' : 'local import';
 
   function resetFilters() {
     setFilter({
       team: teams[0] ?? '',
-      mapId: dataSource === 'IMPORT' ? 'ALL' : 'harborline',
+      mapId: 'ALL',
       side: 'ALL',
       econ: 'ALL',
       weapon: 'ALL',
@@ -101,7 +92,7 @@ export function App() {
         });
       }
     } catch (err) {
-      setImportError(err instanceof Error ? err.message : 'Failed to parse telemetry.');
+      setImportError(err instanceof Error ? err.message : 'Could not parse that file.');
     }
   }
 
@@ -124,7 +115,7 @@ export function App() {
     const demoTeams = uniqueTeams(DEMO_ROUNDS);
     setFilter({
       team: demoTeams[0] ?? '',
-      mapId: 'harborline',
+      mapId: 'ALL',
       side: 'DEF',
       econ: 'ALL',
       weapon: 'ALL',
@@ -134,72 +125,63 @@ export function App() {
   }
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div>
-          <h1 className="brand-title">BreakPoint</h1>
-          <p className="brand-sub">
-            VALORANT tactical scouting, Operator/Odin profiling, utility clustering, and match-day anti-strat sheets.
-          </p>
+    <div className="page">
+      <header className="masthead">
+        <div className="masthead-left">
+          <h1 className="site-title">BreakPoint</h1>
+          <span className="site-tagline">quick Valorant scouting notes from round data</span>
         </div>
-        <div className="source-pill-wrap">
-          <span className={`source-badge ${dataSource === 'DEMO' ? 'source-demo' : 'source-import'}`}>
-            {dataSourceLabel} · {dataset.length} rounds
-          </span>
+        <div className="data-note">
+          {dataSourceLabel} ({dataset.length} rds)
           {dataSource === 'IMPORT' && (
-            <button type="button" className="btn btn-sm" onClick={restoreDemoData}>
-              Restore demo
+            <button type="button" className="text-btn" onClick={restoreDemoData}>
+              back to demo
             </button>
           )}
         </div>
       </header>
 
-      <nav className="tabs" aria-label="Primary views">
+      <nav className="nav-row" aria-label="Views">
         <button
           type="button"
-          className={`tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
+          className={`nav-tab ${activeTab === 'overview' ? 'active' : ''}`}
           onClick={() => setActiveTab('overview')}
         >
-          <Layers size={14} />
-          <span>Overview &amp; Anti-Strats</span>
+          Notes
         </button>
         <button
           type="button"
-          className={`tab-btn ${activeTab === 'weapons' ? 'active' : ''}`}
+          className={`nav-tab ${activeTab === 'weapons' ? 'active' : ''}`}
           onClick={() => setActiveTab('weapons')}
         >
-          <Crosshair size={14} />
-          <span>Operator &amp; Odin</span>
+          Op &amp; Odin
         </button>
         <button
           type="button"
-          className={`tab-btn ${activeTab === 'utility' ? 'active' : ''}`}
+          className={`nav-tab ${activeTab === 'utility' ? 'active' : ''}`}
           onClick={() => setActiveTab('utility')}
         >
-          <MapPin size={14} />
-          <span>Utility Map</span>
+          Util map
         </button>
         <button
           type="button"
-          className={`tab-btn ${activeTab === 'prep' ? 'active' : ''}`}
+          className={`nav-tab ${activeTab === 'prep' ? 'active' : ''}`}
           onClick={() => setActiveTab('prep')}
         >
-          <FileText size={14} />
-          <span>Prep Card</span>
+          Print sheet
         </button>
         <button
           type="button"
-          className={`tab-btn ${activeTab === 'import' ? 'active' : ''}`}
+          className={`nav-tab ${activeTab === 'import' ? 'active' : ''}`}
           onClick={() => setActiveTab('import')}
         >
-          <Upload size={14} />
-          <span>Import JSONL</span>
+          Import
         </button>
       </nav>
 
-      <section className="filter-bar" aria-label="Scouting filters">
-        <div className="field">
-          <label htmlFor="flt-team">Opponent Team</label>
+      <section className="filters" aria-label="Filters">
+        <div className="flt">
+          <label htmlFor="flt-team">Team</label>
           <select
             id="flt-team"
             value={filter.team}
@@ -213,52 +195,52 @@ export function App() {
           </select>
         </div>
 
-        <div className="field">
-          <label htmlFor="flt-map">Schematic</label>
+        <div className="flt">
+          <label htmlFor="flt-map">Map</label>
           <select
             id="flt-map"
             value={filter.mapId}
             onChange={(e) => setFilter((f) => ({ ...f, mapId: e.target.value, zoneId: null }))}
           >
-            <option value="ALL">All schematics</option>
+            <option value="ALL">All maps</option>
             {MAPS.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.name.replace(/^Schematic [IVX]+ · /, '')}
+                {m.name}
               </option>
             ))}
           </select>
         </div>
 
-        <div className="field">
+        <div className="flt">
           <label htmlFor="flt-side">Side</label>
           <select
             id="flt-side"
             value={filter.side}
             onChange={(e) => setFilter((f) => ({ ...f, side: e.target.value as 'ALL' | Side }))}
           >
-            <option value="ALL">All sides</option>
+            <option value="ALL">Both</option>
             <option value="DEF">DEF</option>
             <option value="ATK">ATK</option>
           </select>
         </div>
 
-        <div className="field">
-          <label htmlFor="flt-econ">Economy</label>
+        <div className="flt">
+          <label htmlFor="flt-econ">Buy</label>
           <select
             id="flt-econ"
             value={filter.econ}
             onChange={(e) => setFilter((f) => ({ ...f, econ: e.target.value as 'ALL' | EconTier }))}
           >
-            <option value="ALL">All tiers</option>
+            <option value="ALL">All buys</option>
             <option value="PISTOL">Pistol</option>
             <option value="ECO">Eco</option>
             <option value="FORCE">Force</option>
-            <option value="FULL">Full buy</option>
+            <option value="FULL">Full</option>
           </select>
         </div>
 
-        <div className="field">
-          <label htmlFor="flt-weapon">Weapon Filter</label>
+        <div className="flt">
+          <label htmlFor="flt-weapon">Gun</label>
           <select
             id="flt-weapon"
             value={filter.weapon}
@@ -266,15 +248,15 @@ export function App() {
               setFilter((f) => ({ ...f, weapon: e.target.value as FilterState['weapon'] }))
             }
           >
-            <option value="ALL">All weapons</option>
-            <option value="OPERATOR">Operator rounds</option>
-            <option value="ODIN">Odin rounds</option>
+            <option value="ALL">Any</option>
+            <option value="OPERATOR">Op only</option>
+            <option value="ODIN">Odin only</option>
             <option value="NO_SNIPER">No Op/Odin</option>
           </select>
         </div>
 
-        <div className="field">
-          <label htmlFor="flt-util">Utility Kind</label>
+        <div className="flt">
+          <label htmlFor="flt-util">Util</label>
           <select
             id="flt-util"
             value={filter.utilityKind}
@@ -282,7 +264,7 @@ export function App() {
               setFilter((f) => ({ ...f, utilityKind: e.target.value as 'ALL' | UtilityKind }))
             }
           >
-            <option value="ALL">All utility</option>
+            <option value="ALL">Any</option>
             <option value="TRIP">Trip</option>
             <option value="ALARM">Alarm</option>
             <option value="WALL">Wall</option>
@@ -293,64 +275,55 @@ export function App() {
           </select>
         </div>
 
-        <button type="button" className="btn" onClick={resetFilters} title="Reset filters">
-          <RotateCcw size={14} />
-          <span>Reset</span>
+        <button type="button" className="text-btn" onClick={resetFilters}>
+          reset
         </button>
       </section>
 
-      {summary.lowSampleWarningCount > 0 && activeTab !== 'import' && (
-        <div className="notice-bar">
+      {activeTab !== 'import' && (
+        <div className="stat-line">
           <span>
-            <AlertTriangle size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-            {summary.lowSampleWarningCount} insight(s) in this filter slice have fewer than 8 rounds (LOW confidence). Widen the map or side filter before making hard prep calls.
+            <strong>{summary.totalRounds}</strong> rds
+          </span>
+          <span>
+            <strong>
+              {summary.wins}-{summary.totalRounds - summary.wins}
+            </strong>{' '}
+            ({summary.winRatePct}%)
+          </span>
+          <span>
+            <strong>{summary.avgFirstContactSec}s</strong> avg contact
+          </span>
+          <span>
+            <strong>{summary.firstDeathRatePct}%</strong> first death
+          </span>
+          <span>
+            <strong>{summary.operatorRounds}</strong> Op / <strong>{summary.odinRounds}</strong> Odin
+          </span>
+          <span>
+            <strong>{summary.placeableSharePct}%</strong> traps/walls
           </span>
           {filter.zoneId && (
             <button
               type="button"
-              className="btn btn-sm"
+              className="text-btn"
               onClick={() => setFilter((f) => ({ ...f, zoneId: null }))}
             >
-              Clear zone: {filter.zoneId}
+              clear zone ({filter.zoneId.toLowerCase()})
             </button>
           )}
         </div>
       )}
 
+      {summary.lowSampleWarningCount > 0 && activeTab !== 'import' && (
+        <p className="thin-flag">
+          Heads up: {summary.lowSampleWarningCount} note{summary.lowSampleWarningCount === 1 ? ' has' : 's have'} fewer than 8 rounds. Take thin samples lightly.
+        </p>
+      )}
+
       {activeTab === 'overview' && (
         <>
-          <section className="kpi-grid">
-            <div className="kpi-card">
-              <div className="kpi-label">Rounds in View</div>
-              <div className="kpi-value">{summary.totalRounds}</div>
-              <div className="kpi-sub">
-                <span className={`conf-badge conf-${summary.confidence.level.toLowerCase()}`}>
-                  {summary.confidence.label}
-                </span>
-              </div>
-            </div>
-            <div className="kpi-card">
-              <div className="kpi-label">Opponent Win Rate</div>
-              <div className="kpi-value">{summary.winRatePct}%</div>
-              <div className="kpi-sub">
-                {summary.wins} wins / {summary.totalRounds - summary.wins} losses
-              </div>
-            </div>
-            <div className="kpi-card">
-              <div className="kpi-label">Avg First Contact</div>
-              <div className="kpi-value">{summary.avgFirstContactSec}s</div>
-              <div className="kpi-sub">First death rate: {summary.firstDeathRatePct}%</div>
-            </div>
-            <div className="kpi-card">
-              <div className="kpi-label">Op / Odin Rounds</div>
-              <div className="kpi-value">
-                {summary.operatorRounds} / {summary.odinRounds}
-              </div>
-              <div className="kpi-sub">Placeable utility share: {summary.placeableSharePct}%</div>
-            </div>
-          </section>
-
-          <section className="main-grid">
+          <section className="two-col">
             <TacticalMap
               mapId={filter.mapId}
               rounds={filteredRounds}
@@ -360,78 +333,74 @@ export function App() {
               onSelectZone={(zoneId) => setFilter((f) => ({ ...f, zoneId }))}
             />
 
-            <div className="panel">
-              <div className="panel-title">
-                <span>Ranked Anti-Strat Calls</span>
-                <span className="muted" style={{ fontSize: 12, fontWeight: 400 }}>
-                  Ordered by impact × sample weight
-                </span>
+            <div>
+              <div className="section-head">
+                <h2>Scouting notes</h2>
+                <span className="quiet-note">sorted by sample &amp; win swing</span>
               </div>
 
               {summary.tendencies.length === 0 ? (
-                <p className="muted">No rounds match the active filters. Reset or widen filters to inspect patterns.</p>
+                <p className="quiet-note">Nothing matches this filter. Try resetting.</p>
               ) : (
-                <div className="insight-list">
+                <ul className="notes-list">
                   {summary.tendencies.map((t) => (
-                    <article
-                      key={t.id}
-                      className={`insight-card cat-${t.category.toLowerCase()}`}
-                    >
-                      <div className="insight-head">
-                        <span className="insight-title">{t.title}</span>
-                        <span className={`conf-badge conf-${t.confidence.level.toLowerCase()}`}>
+                    <li key={t.id} className="note-row">
+                      <div className="note-head">
+                        <span className={`note-title note-title-${t.category.toLowerCase()}`}>
+                          {t.title}
+                        </span>
+                        <span className={`mono sample-txt sample-${t.confidence.level.toLowerCase()}`}>
                           {t.confidence.label}
                         </span>
                       </div>
-                      <div className="insight-metrics">
-                        Win {t.winRatePct}% vs {t.baselineWinPct}% base (
-                        <span className={t.winDeltaPct >= 0 ? 'delta-pos' : 'delta-neg'}>
-                          {t.winDeltaPct >= 0 ? '+' : ''}
-                          {t.winDeltaPct} pts
+                      <p className="note-call">{t.counterCall}</p>
+                      <p className="note-meta">
+                        <span className="mono">
+                          {t.winRatePct}% vs {t.baselineWinPct}% (
+                          <span className={t.winDeltaPct >= 0 ? 'delta-pos' : 'delta-neg'}>
+                            {t.winDeltaPct >= 0 ? '+' : ''}
+                            {t.winDeltaPct}
+                          </span>
+                          )
                         </span>
-                        ) · {t.roundsMatched}/{t.roundsTotal} rds
-                        {t.avgTimeSec !== null ? ` · avg ${t.avgTimeSec}s` : ''}
-                      </div>
-                      <div className="insight-call">
-                        <strong>Counter-call:</strong> {t.counterCall}
-                      </div>
-                      <div className="insight-caveat">Caveat: {t.caveat}</div>
-                    </article>
+                        {t.avgTimeSec !== null ? ` · ~${t.avgTimeSec}s` : ''} · {t.caveat}
+                      </p>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
             </div>
           </section>
 
-          <section className="panel" style={{ marginTop: 14 }}>
-            <div className="panel-title">Economy Tier Breakdown</div>
-            <table className="data-table">
+          <section className="tbl-section">
+            <div className="section-head">
+              <h2>By buy type</h2>
+            </div>
+            <table className="tbl">
               <thead>
                 <tr>
-                  <th>Tier</th>
-                  <th>Rounds</th>
-                  <th>Win Rate</th>
-                  <th>Avg Team Credits</th>
-                  <th>Operator</th>
+                  <th>Buy</th>
+                  <th>Rds</th>
+                  <th>Win%</th>
+                  <th>Avg creds</th>
+                  <th>Op</th>
                   <th>Odin</th>
-                  <th>Avg 1st Contact</th>
-                  <th>Confidence</th>
+                  <th>1st contact</th>
+                  <th>Sample</th>
                 </tr>
               </thead>
               <tbody>
                 {summary.econRows.map((row) => (
                   <tr key={row.tier}>
-                    <td><strong>{row.tier}</strong></td>
+                    <td>{row.tier.toLowerCase()}</td>
                     <td className="mono">{row.rounds}</td>
                     <td className="mono">{row.winRatePct}%</td>
                     <td className="mono">{row.avgCredits.toLocaleString()}</td>
                     <td className="mono">{row.operatorRounds}</td>
                     <td className="mono">{row.odinRounds}</td>
                     <td className="mono">{row.avgFirstContactSec}s</td>
-                    <td>
-                      <span className={`conf-badge conf-${row.confidence.level.toLowerCase()}`}>
-                        {row.confidence.label}
-                      </span>
+                    <td className={`mono sample-txt sample-${row.confidence.level.toLowerCase()}`}>
+                      {row.confidence.label}
                     </td>
                   </tr>
                 ))}
@@ -442,48 +411,34 @@ export function App() {
       )}
 
       {activeTab === 'weapons' && (
-        <div className="stack-gap">
-          <div className="weapon-grid">
+        <>
+          <div className="gun-cols">
             {(['OPERATOR', 'ODIN'] as const).map((weaponKey) => {
               const wp = summary.weaponProfiles.find((p) => p.weapon === weaponKey);
               return (
-                <section key={weaponKey} className="panel">
-                  <div className="panel-title">
-                    <span>{weaponKey === 'OPERATOR' ? 'Operator Profile' : 'Odin Spam Profile'}</span>
+                <section key={weaponKey}>
+                  <div className="section-head">
+                    <h2>{weaponKey === 'OPERATOR' ? 'Operator' : 'Odin'}</h2>
                     {wp && (
-                      <span className={`conf-badge conf-${wp.confidence.level.toLowerCase()}`}>
+                      <span className={`mono sample-txt sample-${wp.confidence.level.toLowerCase()}`}>
                         {wp.confidence.label}
                       </span>
                     )}
                   </div>
                   {!wp ? (
-                    <p className="muted">No {weaponKey} rounds in the current filter slice.</p>
+                    <p className="quiet-note">No {weaponKey === 'OPERATOR' ? 'Op' : 'Odin'} rounds here.</p>
                   ) : (
                     <>
-                      <div className="prep-kpi-row" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-                        <div>
-                          <span className="prep-stat-lbl">Buy rate</span>
-                          <strong className="prep-stat-val">{wp.buyRatePct}%</strong>
-                        </div>
-                        <div>
-                          <span className="prep-stat-lbl">Round win %</span>
-                          <strong className="prep-stat-val">{wp.winRatePct}%</strong>
-                        </div>
-                        <div>
-                          <span className="prep-stat-lbl">Avg credits</span>
-                          <strong className="prep-stat-val">{wp.avgEconWhenBought.toLocaleString()}</strong>
-                        </div>
-                      </div>
+                      <p className="mono" style={{ margin: '6px 0 12px', fontSize: 13 }}>
+                        {wp.buyRatePct}% buy rate · {wp.winRatePct}% win · avg {wp.avgEconWhenBought.toLocaleString()} creds
+                      </p>
 
-                      <h4 style={{ margin: '12px 0 6px', fontSize: 12, textTransform: 'uppercase', color: 'var(--muted)' }}>
-                        Primary Holders
-                      </h4>
                       {wp.topHolders.map((h) => (
                         <div key={h.player} className="bar-row">
                           <span>{h.player}</span>
                           <div className="bar-track">
                             <div
-                              className={`bar-fill ${weaponKey === 'OPERATOR' ? 'red' : 'amber'}`}
+                              className={`bar-fill ${weaponKey === 'OPERATOR' ? 'op-bar' : 'odin-bar'}`}
                               style={{ width: `${h.sharePct}%` }}
                             />
                           </div>
@@ -491,16 +446,13 @@ export function App() {
                         </div>
                       ))}
 
-                      <h4 style={{ margin: '12px 0 6px', fontSize: 12, textTransform: 'uppercase', color: 'var(--muted)' }}>
-                        Preferred Hold Zones
-                      </h4>
-                      <table className="data-table compact">
+                      <table className="tbl compact" style={{ marginTop: 12 }}>
                         <thead>
                           <tr>
                             <th>Zone</th>
-                            <th>Rounds</th>
-                            <th>Win %</th>
-                            <th>Avg Contact</th>
+                            <th>Rds</th>
+                            <th>Win%</th>
+                            <th>Contact</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -531,11 +483,11 @@ export function App() {
             showWeapons={true}
             onSelectZone={(zoneId) => setFilter((f) => ({ ...f, zoneId }))}
           />
-        </div>
+        </>
       )}
 
       {activeTab === 'utility' && (
-        <section className="main-grid">
+        <section className="two-col">
           <TacticalMap
             mapId={filter.mapId}
             rounds={filteredRounds}
@@ -547,65 +499,61 @@ export function App() {
             onSelectZone={(zoneId) => setFilter((f) => ({ ...f, zoneId }))}
           />
 
-          <div className="stack-gap" style={{ marginTop: 0 }}>
-            <section className="panel">
-              <div className="panel-title">Utility Type Distribution</div>
-              {summary.utilityCounts.length === 0 ? (
-                <p className="muted">No utility casts in current filter slice.</p>
-              ) : (
-                summary.utilityCounts.map((u) => {
-                  const maxC = Math.max(1, summary.utilityCounts[0].count);
-                  return (
-                    <div key={u.kind} className="bar-row">
-                      <span>
-                        {u.kind} {u.placeable ? '(placeable)' : ''}
-                      </span>
-                      <div className="bar-track">
-                        <div
-                          className={`bar-fill ${u.placeable ? '' : 'slate'}`}
-                          style={{ width: `${(u.count / maxC) * 100}%` }}
-                        />
-                      </div>
-                      <span className="mono">{u.count}</span>
+          <div>
+            <div className="section-head">
+              <h2>Util counts</h2>
+            </div>
+            {summary.utilityCounts.length === 0 ? (
+              <p className="quiet-note">No casts in this filter.</p>
+            ) : (
+              summary.utilityCounts.map((u) => {
+                const maxC = Math.max(1, summary.utilityCounts[0].count);
+                return (
+                  <div key={u.kind} className="bar-row">
+                    <span>{u.kind.toLowerCase()}</span>
+                    <div className="bar-track">
+                      <div
+                        className={`bar-fill ${u.placeable ? '' : 'muted-bar'}`}
+                        style={{ width: `${(u.count / maxC) * 100}%` }}
+                      />
                     </div>
-                  );
-                })
-              )}
-            </section>
+                    <span className="mono">{u.count}</span>
+                  </div>
+                );
+              })
+            )}
 
-            <section className="panel">
-              <div className="panel-title">Zone Clustering Table</div>
-              <table className="data-table compact">
-                <thead>
-                  <tr>
-                    <th>Zone</th>
-                    <th>Casts</th>
-                    <th>Placeable</th>
-                    <th>Dominant</th>
-                    <th>Avg Time</th>
-                    <th>Win %</th>
-                    <th>Sample</th>
+            <div className="section-head" style={{ marginTop: 22 }}>
+              <h2>By zone</h2>
+            </div>
+            <table className="tbl compact">
+              <thead>
+                <tr>
+                  <th>Zone</th>
+                  <th>Casts</th>
+                  <th>Traps</th>
+                  <th>Top</th>
+                  <th>Time</th>
+                  <th>Win%</th>
+                  <th>n</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summary.zoneClusters.map((z) => (
+                  <tr key={z.zoneId}>
+                    <td>{z.label}</td>
+                    <td className="mono">{z.utilityCount}</td>
+                    <td className="mono">{z.placeableCount}</td>
+                    <td>{(z.dominantKind ?? '-').toLowerCase()}</td>
+                    <td className="mono">{z.avgCastTimeSec}s</td>
+                    <td className="mono">{z.winRatePct}%</td>
+                    <td className={`mono sample-txt sample-${z.confidence.level.toLowerCase()}`}>
+                      {z.roundHits}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {summary.zoneClusters.map((z) => (
-                    <tr key={z.zoneId}>
-                      <td><strong>{z.label}</strong></td>
-                      <td className="mono">{z.utilityCount}</td>
-                      <td className="mono">{z.placeableCount}</td>
-                      <td>{z.dominantKind ?? 'n/a'}</td>
-                      <td className="mono">{z.avgCastTimeSec}s</td>
-                      <td className="mono">{z.winRatePct}%</td>
-                      <td>
-                        <span className={`conf-badge conf-${z.confidence.level.toLowerCase()}`}>
-                          n={z.roundHits}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
       )}
@@ -615,83 +563,69 @@ export function App() {
       )}
 
       {activeTab === 'import' && (
-        <section className="stack-gap">
-          <div className="panel">
-            <div className="panel-title">Local GRID Series Events JSONL Importer</div>
-            <p className="muted" style={{ marginTop: 0 }}>
-              Parsing runs strictly in browser memory. Raw GRID files are never uploaded, stored on a server, or bundled into this repository. Note: GRID event schemas record cast locations rather than final landing coordinates.
-            </p>
-            <div className="btn-row" style={{ marginBottom: 10 }}>
-              <label className="btn">
-                <Upload size={14} />
-                <span>Choose .jsonl or .json file</span>
-                <input
-                  type="file"
-                  accept=".jsonl,.json,.txt"
-                  style={{ display: 'none' }}
-                  onChange={(e) => handleFileUpload(e.target.files?.[0] ?? null)}
-                />
-              </label>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => setImportText(SAMPLE_GRID_SNIPPET)}
-              >
-                Load sample JSONL snippet
+        <section className="import-box">
+          <div className="section-head">
+            <h2>Load your own round logs</h2>
+          </div>
+          <p className="quiet-note" style={{ marginTop: 6 }}>
+            Everything parses in this tab. Nothing is uploaded anywhere. Raw GRID files give cast location, not exact landing spot, so thrown util plots where the player threw it from.
+          </p>
+
+          <div className="btn-row">
+            <label className="btn">
+              Pick .jsonl / .json
+              <input
+                type="file"
+                accept=".jsonl,.json,.txt"
+                style={{ display: 'none' }}
+                onChange={(e) => handleFileUpload(e.target.files?.[0] ?? null)}
+              />
+            </label>
+            <button type="button" className="btn" onClick={() => setImportText(SAMPLE_GRID_SNIPPET)}>
+              Paste sample lines
+            </button>
+            <button type="button" className="btn btn-dark" onClick={() => applyImportedText(importText)}>
+              Parse
+            </button>
+            {dataSource === 'IMPORT' && (
+              <button type="button" className="text-btn" onClick={restoreDemoData}>
+                back to demo
               </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => applyImportedText(importText)}
-              >
-                Parse &amp; Analyze
-              </button>
-              {dataSource === 'IMPORT' && (
-                <button type="button" className="btn" onClick={restoreDemoData}>
-                  Restore synthetic demo
-                </button>
-              )}
-            </div>
-
-            <textarea
-              className="import-textarea"
-              placeholder="Paste GRID Series Events JSONL lines (player-used-ability, player-killed-player, round-ended) or a BreakPoint RoundRecord JSON array..."
-              value={importText}
-              onChange={(e) => setImportText(e.target.value)}
-            />
-
-            {importError && (
-              <div className="notice-bar" style={{ marginTop: 10 }}>
-                <span>Parse error: {importError}</span>
-              </div>
-            )}
-
-            {importReport && (
-              <div style={{ marginTop: 12 }}>
-                <strong>Import report ({importReport.formatDetected}):</strong>{' '}
-                <span className="mono">
-                  {importReport.rounds.length} rounds extracted from {importReport.eventsSeen} events ({importReport.linesParsed} lines).
-                </span>
-                {importReport.warnings.length > 0 && (
-                  <ul className="muted" style={{ marginTop: 6, marginBottom: 0 }}>
-                    {importReport.warnings.map((w, i) => (
-                      <li key={i}>{w}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
             )}
           </div>
+
+          <textarea
+            className="import-textarea"
+            placeholder="Paste GRID Series Events JSONL lines or a JSON array of rounds..."
+            value={importText}
+            onChange={(e) => setImportText(e.target.value)}
+          />
+
+          {importError && <p className="thin-flag">Error: {importError}</p>}
+
+          {importReport && (
+            <div style={{ marginTop: 12 }}>
+              <p className="mono" style={{ margin: 0, fontSize: 12.5 }}>
+                Read {importReport.rounds.length} rounds from {importReport.eventsSeen} events ({importReport.linesParsed} lines, {importReport.formatDetected}).
+              </p>
+              {importReport.warnings.length > 0 && (
+                <ul className="quiet-note" style={{ marginTop: 6 }}>
+                  {importReport.warnings.map((w, i) => (
+                    <li key={i}>{w}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </section>
       )}
 
-      <footer className="app-footer">
-        <span>
-          BreakPoint ships with deterministic synthetic demo telemetry (216 rounds across 3 fictional teams and 3 original geometric schematics). Zero Riot map art or copyrighted assets.
-        </span>
-        <span>All analysis runs locally in your browser · MIT License</span>
+      <footer className="page-foot">
+        <span>Demo data uses 216 fake rounds and 3 simple box layouts (no Riot art or match files included).</span>
+        <span>MIT · runs locally in browser</span>
       </footer>
     </div>
   );
 }
+
 export default App;

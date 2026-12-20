@@ -1,7 +1,7 @@
 import { MAP_BY_ID, MAPS, zoneCenter } from './maps';
 import type { EconTier, RoundRecord, Side, SpecialWeapon, UtilityCast, UtilityKind } from '../types';
 
-// Deterministic Mulberry32 PRNG so synthetic demo rounds are reproducible across reloads & tests.
+// Fixed seed so the demo numbers stay the same every reload and test run.
 function makeRng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -13,7 +13,7 @@ function makeRng(seed: number): () => number {
   };
 }
 
-interface TeamArchetype {
+interface TeamPreset {
   name: string;
   roster: Array<{ player: string; role: UtilityCast['role'] }>;
   opPrimary: string;
@@ -29,19 +29,19 @@ interface TeamArchetype {
   trapKind: UtilityKind;
 }
 
-const ARCHETYPES: TeamArchetype[] = [
+const TEAMS: TeamPreset[] = [
   {
-    name: 'Apex Kinetic (Demo)',
+    name: 'Northside Five',
     roster: [
-      { player: 'kestrel', role: 'Duelist' },
-      { player: 'marrow', role: 'Initiator' },
-      { player: 'vesper', role: 'Controller' },
-      { player: 'sable', role: 'Sentinel' },
-      { player: 'talon', role: 'Duelist' },
+      { player: 'mitch', role: 'Duelist' },
+      { player: 'kavi', role: 'Initiator' },
+      { player: 'dan', role: 'Controller' },
+      { player: 'omar', role: 'Sentinel' },
+      { player: 'brent', role: 'Duelist' },
     ],
-    opPrimary: 'kestrel',
-    opSecondary: 'talon',
-    odinUser: 'sable',
+    opPrimary: 'mitch',
+    opSecondary: 'brent',
+    odinUser: 'omar',
     favoriteDefOpZone: 'A_MAIN',
     favoriteTrapZone: 'B_SITE',
     favoriteOdinZone: 'B_MAIN',
@@ -52,17 +52,17 @@ const ARCHETYPES: TeamArchetype[] = [
     trapKind: 'TRIP',
   },
   {
-    name: 'Ironclad GC (Demo)',
+    name: 'Westline',
     roster: [
-      { player: 'nyx', role: 'Sentinel' },
-      { player: 'cinder', role: 'Controller' },
-      { player: 'rhea', role: 'Initiator' },
-      { player: 'echo', role: 'Duelist' },
-      { player: 'sol', role: 'Sentinel' },
+      { player: 'nina', role: 'Sentinel' },
+      { player: 'tina', role: 'Controller' },
+      { player: 'priya', role: 'Initiator' },
+      { player: 'maya', role: 'Duelist' },
+      { player: 'jules', role: 'Sentinel' },
     ],
-    opPrimary: 'echo',
-    opSecondary: 'nyx',
-    odinUser: 'nyx',
+    opPrimary: 'maya',
+    opSecondary: 'nina',
+    odinUser: 'nina',
     favoriteDefOpZone: 'MID_LINK',
     favoriteTrapZone: 'A_SITE',
     favoriteOdinZone: 'B_SITE',
@@ -73,17 +73,17 @@ const ARCHETYPES: TeamArchetype[] = [
     trapKind: 'ALARM',
   },
   {
-    name: 'Helios Five (Demo)',
+    name: 'Old Pier',
     roster: [
-      { player: 'juno', role: 'Duelist' },
-      { player: 'drift', role: 'Controller' },
-      { player: 'axiom', role: 'Initiator' },
-      { player: 'wren', role: 'Sentinel' },
-      { player: 'vex', role: 'Initiator' },
+      { player: 'rory', role: 'Duelist' },
+      { player: 'cole', role: 'Controller' },
+      { player: 'dev', role: 'Initiator' },
+      { player: 'zack', role: 'Sentinel' },
+      { player: 'ash', role: 'Initiator' },
     ],
-    opPrimary: 'juno',
-    opSecondary: 'drift',
-    odinUser: 'wren',
+    opPrimary: 'rory',
+    opSecondary: 'cole',
+    odinUser: 'zack',
     favoriteDefOpZone: 'A_HEAVEN',
     favoriteTrapZone: 'MID_LINK',
     favoriteOdinZone: 'A_SITE',
@@ -100,7 +100,7 @@ function jitterCoord(mapId: string, zoneId: string, rng: () => number): { x: num
   const z = m.zones.find((item) => item.id === zoneId);
   if (!z) return zoneCenter(mapId, zoneId);
   const x = Math.round((z.x + 2 + rng() * Math.max(2, z.w - 4)) * 10) / 10;
-  const y = Math.round((z.y + 2 + rng() * Math.max(2, z.h - 4)) * 10) / 10;
+  const y = Math.round((z.y + 4.8 + rng() * Math.max(2, z.h - 9.2)) * 10) / 10;
   return { x, y };
 }
 
@@ -108,9 +108,8 @@ export function generateDemoRounds(): RoundRecord[] {
   const rng = makeRng(20261220);
   const records: RoundRecord[] = [];
 
-  for (const team of ARCHETYPES) {
+  for (const team of TEAMS) {
     for (const map of MAPS) {
-      // 24 rounds per team per map (12 DEF + 12 ATK) = 216 realistic synthetic rounds total.
       const totalRoundsOnMap = 24;
       let prevWon = true;
 
@@ -159,7 +158,6 @@ export function generateDemoRounds(): RoundRecord[] {
           specialPos = jitterCoord(map.id, specialZoneId, rng);
         }
 
-        // Utility casts biased around each team's real coaching habit.
         const sentinel = team.roster.find((p) => p.role === 'Sentinel') ?? team.roster[0];
         const controller = team.roster.find((p) => p.role === 'Controller') ?? team.roster[1];
         const initiator = team.roster.find((p) => p.role === 'Initiator') ?? team.roster[2];
@@ -217,10 +215,9 @@ export function generateDemoRounds(): RoundRecord[] {
           timeSec: Math.round((2.2 + rng() * 9) * 10) / 10,
         });
 
-        // Outcome probability reflects distinct punish windows for coaches to discover.
         let winProb = side === 'DEF' ? 0.53 : 0.47;
         if (econTier === 'ECO') winProb = 0.21;
-        if (econTier === 'FORCE') winProb = team.name.startsWith('Helios') ? 0.54 : 0.31;
+        if (econTier === 'FORCE') winProb = team.name === 'Old Pier' ? 0.54 : 0.31;
         if (specialWeapon === 'OPERATOR' && specialZoneId === team.favoriteDefOpZone) winProb += 0.22;
         if (specialWeapon === 'ODIN' && side === 'DEF') winProb += 0.14;
         if (econTier === 'PISTOL') winProb = side === 'DEF' ? 0.55 : 0.45;
@@ -241,11 +238,11 @@ export function generateDemoRounds(): RoundRecord[] {
                 : 'B_MAIN';
 
         records.push({
-          id: `${team.name.slice(0, 4).toLowerCase()}-${map.id}-r${r}`,
+          id: `${team.name.slice(0, 4).toLowerCase().replace(/\s+/g, '')}-${map.id}-r${r}`,
           source: 'SYNTHETIC_DEMO',
-          seriesId: `DEMO-${team.name.slice(0, 4).toUpperCase()}-${map.id.toUpperCase()}`,
+          seriesId: `DEMO-${team.name.slice(0, 4).toUpperCase().replace(/\s+/g, '')}-${map.id.toUpperCase()}`,
           team: team.name,
-          opponent: 'Cloud9 (Scrim Baseline)',
+          opponent: 'Scrim partner',
           mapId: map.id,
           roundNumber: r,
           side,

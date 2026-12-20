@@ -16,12 +16,12 @@ export const PLACEABLE_UTILITY = new Set<UtilityKind>(['TRIP', 'ALARM', 'WALL', 
 
 export function confidenceFor(n: number): ConfidenceBadge {
   if (n >= 15) {
-    return { level: 'HIGH', n, label: `HIGH (n=${n})`, weight: 1.0 };
+    return { level: 'HIGH', n, label: `n=${n}`, weight: 1.0 };
   }
   if (n >= 8) {
-    return { level: 'MODERATE', n, label: `MOD (n=${n})`, weight: 0.7 };
+    return { level: 'MODERATE', n, label: `n=${n} · okay`, weight: 0.7 };
   }
-  return { level: 'LOW', n, label: `LOW (n=${n})`, weight: 0.35 };
+  return { level: 'LOW', n, label: `n=${n} · thin`, weight: 0.35 };
 }
 
 function pct(num: number, den: number): number {
@@ -32,6 +32,10 @@ function pct(num: number, den: number): number {
 function avg(values: number[]): number {
   if (!values.length) return 0;
   return Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10;
+}
+
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
 export function filterRounds(rounds: RoundRecord[], filter: FilterState): RoundRecord[] {
@@ -67,13 +71,13 @@ function buildWeaponProfile(
   if (!matched.length) return null;
 
   const holderCounts = new Map<string, number>();
-  const zoneMap = new Map<string, { wins: number; count: number; times: number[] }>();
+  const zoneMap = new Map<string, { wins: number; count: number; times: number[]; mapId: string }>();
 
   for (const r of matched) {
     const h = r.specialHolder ?? 'unknown';
     holderCounts.set(h, (holderCounts.get(h) ?? 0) + 1);
     const z = r.specialZoneId ?? 'MID_LINK';
-    const entry = zoneMap.get(z) ?? { wins: 0, count: 0, times: [] };
+    const entry = zoneMap.get(z) ?? { wins: 0, count: 0, times: [], mapId: r.mapId };
     entry.count += 1;
     if (r.won) entry.wins += 1;
     entry.times.push(r.firstContactSec);
@@ -92,7 +96,7 @@ function buildWeaponProfile(
     .sort((a, b) => b[1].count - a[1].count)
     .map(([zoneId, info]) => ({
       zoneId,
-      label: zoneLabel(mapId === 'ALL' ? matched[0].mapId : mapId, zoneId),
+      label: zoneLabel(mapId === 'ALL' ? info.mapId : mapId, zoneId),
       rounds: info.count,
       winRatePct: pct(info.wins, info.count),
       avgTimeSec: avg(info.times),
@@ -112,7 +116,7 @@ function buildWeaponProfile(
 }
 
 function buildZoneClusters(rounds: RoundRecord[], mapId: string): ZoneCluster[] {
-  const refMapId = mapId === 'ALL' ? (rounds[0]?.mapId ?? 'harborline') : mapId;
+  const refMapId = mapId === 'ALL' ? 'harborline' : mapId;
   const buckets = new Map<
     string,
     {
@@ -210,8 +214,8 @@ function generateTendencies(
     insights.push({
       id: `weapon-${wp.weapon.toLowerCase()}`,
       title: isOp
-        ? `${topHolder.player} anchors ${topZone.label} with Operator (${wp.roundsBought} ${wp.roundsBought === 1 ? 'round' : 'rounds'})`
-        : `${topHolder.player} spams Odin at ${topZone.label} (${wp.roundsBought} ${wp.roundsBought === 1 ? 'round' : 'rounds'})`,
+        ? `${topHolder.player} holds ${topZone.label} with Op (${plural(wp.roundsBought, 'rd')})`
+        : `${topHolder.player} ran Odin at ${topZone.label} (${plural(wp.roundsBought, 'rd')})`,
       category: wp.weapon,
       winRatePct: wp.winRatePct,
       baselineWinPct,
@@ -223,27 +227,27 @@ function generateTendencies(
       avgTimeSec: topZone.avgTimeSec,
       confidence: wp.confidence,
       counterCall: isOp
-        ? `Throw early smoke or flash deep into ${topZone.label} before ${Math.max(2, Math.round(topZone.avgTimeSec - 1))}s and pressure the opposite lane.`
-        : `Avoid dry-walking ${topZone.label} choke; bait spam with jump-peek + flash then swing after reload.`,
+        ? `Smoke or flash deep into ${topZone.label} before ${Math.max(2, Math.round(topZone.avgTimeSec - 1))}s, or just hit the other site.`
+        : `Don't dry-walk ${topZone.label}. Jump-peek to draw spam, then swing on reload.`,
       caveat:
         wp.confidence.level === 'LOW'
-          ? 'Small sample (n < 8): treat as a scouting note, not a guaranteed tendency.'
+          ? 'Too few rounds to read much into this yet. Check VODs first.'
           : wp.topHolders.length > 1
-            ? `Secondary holder ${wp.topHolders[1].player} picks it up ${wp.topHolders[1].sharePct}% of the time.`
-            : 'Single-player comfort buy: denying econ below 19k disrupts it.',
+            ? `${wp.topHolders[1].player} picks it up ${wp.topHolders[1].sharePct}% of the time too.`
+            : 'Mostly one player. If their team econ drops below 19k it disappears.',
       score: Math.round((Math.abs(delta) + wp.buyRatePct * 0.4) * wp.confidence.weight * 10) / 10,
     });
   }
 
-  // Placeable utility habit (Sentinel setups).
   const topPlaceable = zoneClusters
     .filter((z) => z.placeableCount >= 3)
     .sort((a, b) => b.placeableCount - a.placeableCount)[0];
   if (topPlaceable) {
     const delta = Math.round((topPlaceable.winRatePct - baselineWinPct) * 10) / 10;
+    const utilName = (topPlaceable.dominantKind ?? 'trap').toLowerCase();
     insights.push({
       id: `trap-${topPlaceable.zoneId}`,
-      title: `Repeated ${topPlaceable.dominantKind ?? 'trap'} setup at ${topPlaceable.label} (${topPlaceable.placeableCount} ${topPlaceable.placeableCount === 1 ? 'cast' : 'casts'})`,
+      title: `Heavy ${utilName} use on ${topPlaceable.label} (${plural(topPlaceable.placeableCount, 'cast')})`,
       category: 'UTILITY',
       winRatePct: topPlaceable.winRatePct,
       baselineWinPct,
@@ -254,16 +258,15 @@ function generateTendencies(
       zoneLabel: topPlaceable.label,
       avgTimeSec: topPlaceable.avgCastTimeSec,
       confidence: topPlaceable.confidence,
-      counterCall: `Pre-clear ${topPlaceable.label} with shock/recon utility before executing; typical placement is around ${topPlaceable.avgCastTimeSec}s.`,
+      counterCall: `Clear ${topPlaceable.label} with recon or util before walking in. Goes down around ${topPlaceable.avgCastTimeSec}s.`,
       caveat:
         topPlaceable.confidence.level === 'LOW'
-          ? 'Fewer than 8 rounds sampled in this view.'
-          : 'Check whether setups rotate after losing two rounds on the same site.',
+          ? 'Only a handful of rounds here so far.'
+          : 'Watch if they switch anchor setups after losing twice in a row.',
       score: Math.round((topPlaceable.placeableCount * 1.1 + Math.abs(delta)) * topPlaceable.confidence.weight * 10) / 10,
     });
   }
 
-  // Force-buy swing / punish insight.
   const forceRow = econRows.find((e) => e.tier === 'FORCE');
   if (forceRow && forceRow.rounds >= 2) {
     const delta = Math.round((forceRow.winRatePct - baselineWinPct) * 10) / 10;
@@ -271,8 +274,8 @@ function generateTendencies(
     insights.push({
       id: 'econ-force',
       title: isDangerous
-        ? `High-risk force buys convert at ${forceRow.winRatePct}% (${forceRow.rounds} rounds)`
-        : `Punishable force buys drop to ${forceRow.winRatePct}% (${forceRow.rounds} rounds)`,
+        ? `Watch their force buys (${forceRow.winRatePct}% in ${plural(forceRow.rounds, 'rd')})`
+        : `Their force buys haven't worked (${forceRow.winRatePct}% in ${plural(forceRow.rounds, 'rd')})`,
       category: 'ECON',
       winRatePct: forceRow.winRatePct,
       baselineWinPct,
@@ -284,17 +287,16 @@ function generateTendencies(
       avgTimeSec: forceRow.avgFirstContactSec,
       confidence: forceRow.confidence,
       counterCall: isDangerous
-        ? `Play anti-eco spacing at long sightlines after winning pistol; expect early contact around ${forceRow.avgFirstContactSec}s.`
-        : `Keep tight trade distance and force duels into mid-range rifles after pistol win.`,
+        ? `Respect the anti-eco and hold long lines after pistol. Contact comes around ${forceRow.avgFirstContactSec}s.`
+        : 'Stay grouped for trades and keep fights at mid range after winning pistol.',
       caveat:
         forceRow.confidence.level === 'LOW'
-          ? 'Low sample size (n < 8): watch live pistol follow-up buy before calling default.'
-          : 'Confirm exact live credit counts on HUD before calling an anti-eco.',
+          ? 'Thin sample. Check their live creds before assuming.'
+          : 'Check HUD creds in round 2 just to be sure they actually forced.',
       score: Math.round((Math.abs(delta) + 12) * forceRow.confidence.weight * 10) / 10,
     });
   }
 
-  // Tempo / first-contact insight.
   const avgTempo = avg(rounds.map((r) => r.firstContactSec));
   const fastRounds = rounds.filter((r) => r.firstContactSec <= 8.0);
   if (fastRounds.length >= 2) {
@@ -304,8 +306,8 @@ function generateTendencies(
       id: 'tempo-fast',
       title:
         avgTempo <= 9.5
-          ? `Early-contact aggression (${avgTempo}s avg, ${fastRounds.length} fast rounds)`
-          : `Selective early peeks (${fastRounds.length} rounds <= 8s)`,
+          ? `Fast openers (${avgTempo}s avg, ${fastRounds.length} under 8s)`
+          : `Occasional early peeks (${plural(fastRounds.length, 'rd')} under 8s)`,
       category: 'TEMPO',
       winRatePct: fastWinPct,
       baselineWinPct,
@@ -313,17 +315,17 @@ function generateTendencies(
       roundsMatched: fastRounds.length,
       roundsTotal: total,
       zoneId: null,
-      zoneLabel: 'Opening 8s',
+      zoneLabel: 'First 8s',
       avgTimeSec: avg(fastRounds.map((r) => r.firstContactSec)),
       confidence: confidenceFor(fastRounds.length),
       counterCall:
         fastWinPct >= baselineWinPct
-          ? 'Hold passive crossfires for the first 8 seconds to deny opening picks before taking map control.'
-          : 'Contest opening space with paired flash-peek trades; they lose momentum when stalled early.',
+          ? 'Wait out the first 8 seconds on passive angles instead of gifting an early pick.'
+          : 'Flash-peek back early; they tend to lose rounds where the opening fight gets shut down.',
       caveat:
         fastRounds.length < 8
-          ? 'Small fast-round subset (n < 8): verify against VOD before hard-countering.'
-          : 'Based on time-to-first-contact relative to barrier drop.',
+          ? 'Small subset of fast rounds, take it lightly.'
+          : 'Timed from barrier drop to first contact.',
       score: Math.round((Math.abs(delta) + 8) * confidenceFor(fastRounds.length).weight * 10) / 10,
     });
   }
