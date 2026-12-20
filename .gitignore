@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.local.json
+*.jsonl
+*.jsonl.zst
+.env
+.DS_Store
+*.log
