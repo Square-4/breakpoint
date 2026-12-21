@@ -19,9 +19,9 @@ export function confidenceFor(n: number): ConfidenceBadge {
     return { level: 'HIGH', n, label: `n=${n}`, weight: 1.0 };
   }
   if (n >= 8) {
-    return { level: 'MODERATE', n, label: `n=${n} · okay`, weight: 0.7 };
+    return { level: 'MODERATE', n, label: `n=${n} (ok)`, weight: 0.7 };
   }
-  return { level: 'LOW', n, label: `n=${n} · thin`, weight: 0.35 };
+  return { level: 'LOW', n, label: `n=${n} (low)`, weight: 0.35 };
 }
 
 function pct(num: number, den: number): number {
@@ -214,8 +214,8 @@ function generateTendencies(
     insights.push({
       id: `weapon-${wp.weapon.toLowerCase()}`,
       title: isOp
-        ? `${topHolder.player} holds ${topZone.label} with Op (${plural(wp.roundsBought, 'rd')})`
-        : `${topHolder.player} ran Odin at ${topZone.label} (${plural(wp.roundsBought, 'rd')})`,
+        ? `${topHolder.player} on Op at ${topZone.label} (${plural(wp.roundsBought, 'rd')})`
+        : `${topHolder.player} bought Odin for ${topZone.label} (${plural(wp.roundsBought, 'rd')})`,
       category: wp.weapon,
       winRatePct: wp.winRatePct,
       baselineWinPct,
@@ -227,14 +227,14 @@ function generateTendencies(
       avgTimeSec: topZone.avgTimeSec,
       confidence: wp.confidence,
       counterCall: isOp
-        ? `Smoke or flash deep into ${topZone.label} before ${Math.max(2, Math.round(topZone.avgTimeSec - 1))}s, or just hit the other site.`
-        : `Don't dry-walk ${topZone.label}. Jump-peek to draw spam, then swing on reload.`,
+        ? `Smoke or flash ${topZone.label} before ${Math.max(2, Math.round(topZone.avgTimeSec - 1))}s, or just go to the other site.`
+        : `Bait the spam at ${topZone.label} with a jump peek before swinging.`,
       caveat:
         wp.confidence.level === 'LOW'
-          ? 'Too few rounds to read much into this yet. Check VODs first.'
+          ? 'Not enough rounds yet, check VOD.'
           : wp.topHolders.length > 1
-            ? `${wp.topHolders[1].player} picks it up ${wp.topHolders[1].sharePct}% of the time too.`
-            : 'Mostly one player. If their team econ drops below 19k it disappears.',
+            ? `${wp.topHolders[1].player} also runs it (${wp.topHolders[1].sharePct}%).`
+            : 'Mostly just one player buying it.',
       score: Math.round((Math.abs(delta) + wp.buyRatePct * 0.4) * wp.confidence.weight * 10) / 10,
     });
   }
@@ -247,7 +247,7 @@ function generateTendencies(
     const utilName = (topPlaceable.dominantKind ?? 'trap').toLowerCase();
     insights.push({
       id: `trap-${topPlaceable.zoneId}`,
-      title: `Heavy ${utilName} use on ${topPlaceable.label} (${plural(topPlaceable.placeableCount, 'cast')})`,
+      title: `${topPlaceable.label} ${utilName} setup (${plural(topPlaceable.placeableCount, 'cast')})`,
       category: 'UTILITY',
       winRatePct: topPlaceable.winRatePct,
       baselineWinPct,
@@ -258,11 +258,11 @@ function generateTendencies(
       zoneLabel: topPlaceable.label,
       avgTimeSec: topPlaceable.avgCastTimeSec,
       confidence: topPlaceable.confidence,
-      counterCall: `Clear ${topPlaceable.label} with recon or util before walking in. Goes down around ${topPlaceable.avgCastTimeSec}s.`,
+      counterCall: `Break util on ${topPlaceable.label} before hitting it (usually down by ${topPlaceable.avgCastTimeSec}s).`,
       caveat:
         topPlaceable.confidence.level === 'LOW'
-          ? 'Only a handful of rounds here so far.'
-          : 'Watch if they switch anchor setups after losing twice in a row.',
+          ? 'Small sample.'
+          : 'Watch if they swap sites after 2 losses in a row.',
       score: Math.round((topPlaceable.placeableCount * 1.1 + Math.abs(delta)) * topPlaceable.confidence.weight * 10) / 10,
     });
   }
@@ -274,8 +274,8 @@ function generateTendencies(
     insights.push({
       id: 'econ-force',
       title: isDangerous
-        ? `Watch their force buys (${forceRow.winRatePct}% in ${plural(forceRow.rounds, 'rd')})`
-        : `Their force buys haven't worked (${forceRow.winRatePct}% in ${plural(forceRow.rounds, 'rd')})`,
+        ? `Force buys hit ${forceRow.winRatePct}% (${plural(forceRow.rounds, 'rd')})`
+        : `Weak force buys (${forceRow.winRatePct}% in ${plural(forceRow.rounds, 'rd')})`,
       category: 'ECON',
       winRatePct: forceRow.winRatePct,
       baselineWinPct,
@@ -287,12 +287,12 @@ function generateTendencies(
       avgTimeSec: forceRow.avgFirstContactSec,
       confidence: forceRow.confidence,
       counterCall: isDangerous
-        ? `Respect the anti-eco and hold long lines after pistol. Contact comes around ${forceRow.avgFirstContactSec}s.`
-        : 'Stay grouped for trades and keep fights at mid range after winning pistol.',
+        ? `Play distance after pistol win, contact hits around ${forceRow.avgFirstContactSec}s.`
+        : 'Group up for trades and keep rifles at mid range after pistol.',
       caveat:
         forceRow.confidence.level === 'LOW'
-          ? 'Thin sample. Check their live creds before assuming.'
-          : 'Check HUD creds in round 2 just to be sure they actually forced.',
+          ? 'Check live creds in game, small sample.'
+          : 'Double-check round 2 creds on HUD.',
       score: Math.round((Math.abs(delta) + 12) * forceRow.confidence.weight * 10) / 10,
     });
   }
@@ -306,8 +306,8 @@ function generateTendencies(
       id: 'tempo-fast',
       title:
         avgTempo <= 9.5
-          ? `Fast openers (${avgTempo}s avg, ${fastRounds.length} under 8s)`
-          : `Occasional early peeks (${plural(fastRounds.length, 'rd')} under 8s)`,
+          ? `Early fights (${avgTempo}s avg, ${fastRounds.length} under 8s)`
+          : `Some early peeks (${plural(fastRounds.length, 'rd')} under 8s)`,
       category: 'TEMPO',
       winRatePct: fastWinPct,
       baselineWinPct,
@@ -320,12 +320,12 @@ function generateTendencies(
       confidence: confidenceFor(fastRounds.length),
       counterCall:
         fastWinPct >= baselineWinPct
-          ? 'Wait out the first 8 seconds on passive angles instead of gifting an early pick.'
-          : 'Flash-peek back early; they tend to lose rounds where the opening fight gets shut down.',
+          ? 'Hold passive for 8 seconds instead of giving an opening duel.'
+          : 'Take early space with a flash, they struggle when stalled.',
       caveat:
         fastRounds.length < 8
-          ? 'Small subset of fast rounds, take it lightly.'
-          : 'Timed from barrier drop to first contact.',
+          ? 'Only a few fast rounds here.'
+          : 'Counted from barrier drop to first fight.',
       score: Math.round((Math.abs(delta) + 8) * confidenceFor(fastRounds.length).weight * 10) / 10,
     });
   }

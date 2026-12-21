@@ -32,11 +32,7 @@ function mapCoordToZone(x: number, y: number): string {
   return 'MID_LINK';
 }
 
-/**
- * Parses either a BreakPoint JSON array or GRID Series Events JSONL
- * (`player-used-ability`, `player-killed-player`, `round-ended`).
- * Everything stays in browser memory, nothing gets uploaded.
- */
+// Parses a BreakPoint JSON array or GRID JSONL event lines locally in memory.
 export function parseTelemetryText(rawText: string, defaultMapId = 'harborline'): ImportReport {
   const trimmed = rawText.trim();
   const warnings: string[] = [];

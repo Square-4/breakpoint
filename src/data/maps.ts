@@ -1,6 +1,5 @@
 import type { MapSchematic } from '../types';
 
-// Abstract 2-site layouts drawn from scratch (no Riot map art or names).
 export const MAPS: MapSchematic[] = [
   {
     id: 'harborline',

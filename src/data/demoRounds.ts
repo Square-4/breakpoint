@@ -1,7 +1,6 @@
 import { MAP_BY_ID, MAPS, zoneCenter } from './maps';
 import type { EconTier, RoundRecord, Side, SpecialWeapon, UtilityCast, UtilityKind } from '../types';
 
-// Fixed seed so the demo numbers stay the same every reload and test run.
 function makeRng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -239,7 +238,7 @@ export function generateDemoRounds(): RoundRecord[] {
 
         records.push({
           id: `${team.name.slice(0, 4).toLowerCase().replace(/\s+/g, '')}-${map.id}-r${r}`,
-          source: 'SYNTHETIC_DEMO',
+          source: 'DEMO',
           seriesId: `DEMO-${team.name.slice(0, 4).toUpperCase().replace(/\s+/g, '')}-${map.id.toUpperCase()}`,
           team: team.name,
           opponent: 'Scrim partner',

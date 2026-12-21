@@ -17,7 +17,7 @@ describe('confidenceFor', () => {
 describe('filterRounds & analyzeRounds', () => {
   const demo = generateDemoRounds();
 
-  it('produces deterministic 216 synthetic rounds across 3 teams and 3 maps', () => {
+  it('returns 216 consistent demo rounds across 3 teams and 3 maps', () => {
     expect(demo).toHaveLength(216);
     const secondRun = generateDemoRounds();
     expect(secondRun[0]).toEqual(demo[0]);

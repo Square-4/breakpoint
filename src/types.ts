@@ -7,7 +7,7 @@ export type ConfidenceLevel = 'HIGH' | 'MODERATE' | 'LOW';
 export interface ZoneDef {
   id: string;
   label: string;
-  x: number; // 0..100 normalized schematic coordinate
+  x: number;
   y: number;
   w: number;
   h: number;
@@ -30,12 +30,12 @@ export interface UtilityCast {
   zoneId: string;
   x: number;
   y: number;
-  timeSec: number; // seconds after barrier drops
+  timeSec: number;
 }
 
 export interface RoundRecord {
   id: string;
-  source: 'SYNTHETIC_DEMO' | 'GRID_IMPORT';
+  source: 'DEMO' | 'GRID_IMPORT';
   seriesId: string;
   team: string;
   opponent: string;
